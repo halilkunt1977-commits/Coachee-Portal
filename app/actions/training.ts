@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { ownCoachee } from "@/lib/access";
 import { AiError, assertAiAllowed } from "@/lib/ai";
 import { audit, requireUser } from "@/lib/auth";
+import { one, query } from "@/lib/db";
 import { hasFeature } from "@/lib/features";
 import { evaluateTraining, loadTraining, startTraining } from "@/lib/jobs/training";
 import { notify } from "@/lib/push";
@@ -21,13 +22,24 @@ async function coachee() {
   return { user, c };
 }
 
-export async function newTraining(appId: string, opts: { count?: number; voice?: string } = {}): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+export async function newTraining(appId: string, opts: { count?: number; voice?: string; info?: string } = {}): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   const s = await coachee();
   if (!s) return { ok: false, error: "Diese Funktion hat dein Coach für dich noch nicht freigeschaltet." };
   if (!/^[0-9a-f-]{36}$/i.test(appId)) return { ok: false, error: "Diese Bewerbung gibt es nicht mehr." };
   try {
     await assertAiAllowed(s.user, { feature: "interview_training", coachee: s.c });
-    const id = await startTraining(s.c, appId, s.user.id, { count: Number(opts?.count), voice: isTrainingVoice(opts?.voice) ? opts.voice : "f" });
+    // Infos zur Stelle, die der Coachee eingetragen hat, als Stellentext speichern (gilt dann auch für Anschreiben und Vorbereitung)
+    let fresh = false;
+    if (typeof opts?.info === "string") {
+      const info = opts.info.replace(/\r\n/g, "\n").trim().slice(0, 20000);
+      const cur = await one<{ job_text: string }>("SELECT job_text FROM applications WHERE id = $1 AND coachee_id = $2", [appId, s.c.id]);
+      if (!cur) return { ok: false, error: "Diese Bewerbung gibt es nicht mehr." };
+      if (info !== cur.job_text.trim()) {
+        await query("UPDATE applications SET job_text = $3 WHERE id = $1 AND coachee_id = $2", [appId, s.c.id, info]);
+        fresh = info.length > 0;
+      }
+    }
+    const id = await startTraining(s.c, appId, s.user.id, { count: Number(opts?.count), voice: isTrainingVoice(opts?.voice) ? opts.voice : "f", fresh });
     if (!id) return { ok: false, error: "Diese Bewerbung gibt es nicht mehr." };
     await audit(s.user.id, "training_started", s.c.id, { application: appId, training: id });
     return { ok: true, id };

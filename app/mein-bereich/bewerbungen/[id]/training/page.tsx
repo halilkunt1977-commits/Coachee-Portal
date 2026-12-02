@@ -10,6 +10,8 @@ import { one } from "@/lib/db";
 import { hasFeature } from "@/lib/features";
 import { getT } from "@/lib/i18n-server";
 import { loadTraining, trainingLangFor, trainingsFor } from "@/lib/jobs/training";
+import { fetchBaDetail } from "@/lib/jobs/badetail";
+import { baRefnr, publicRefnr } from "@/lib/jobs/shared";
 
 export const generateMetadata = async () => ({ title: (await getT())("Interview-Training") });
 
@@ -23,7 +25,10 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
   const t = await getT();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const app = await one<{ id: string; title: string; employer: string; location: string }>("SELECT id, title, employer, location FROM applications WHERE id = $1 AND coachee_id = $2", [id, c.id]);
+  const app = await one<{ id: string; title: string; employer: string; location: string; info: string; refnr: string | null; url: string | null }>(
+    "SELECT id, title, employer, location, COALESCE(NULLIF(job_text, ''), letter->>'adText', '') AS info, refnr, url FROM applications WHERE id = $1 AND coachee_id = $2",
+    [id, c.id],
+  );
   if (!app) notFound();
   if (!hasFeature(c, "interview_training")) return <Empty>{t("Diese Funktion hat dein Coach für dich noch nicht freigeschaltet.")}</Empty>;
   const sp = await searchParams;
@@ -50,6 +55,13 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
   }
 
   const past = await trainingsFor(c.id, app.id);
+  // Noch kein Stellentext: Anzeige der Arbeitsagentur vorschlagen (höchstens 6 Sekunden warten)
+  let info = app.info.trim();
+  const ref = !info ? publicRefnr(app.refnr) ?? baRefnr(app.url) : null;
+  if (ref) {
+    const job = await Promise.race([fetchBaDetail(ref), new Promise<null>((r) => setTimeout(() => r(null), 6000))]).catch(() => null);
+    if (job) info = job.description;
+  }
   const shown = current?.report ? current : past[0] ?? null;
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -57,7 +69,7 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
       <section className="card space-y-3">
         <p className="text-sm">{t("Übe das Vorstellungsgespräch für diese Stelle vor der Kamera: Du bekommst Fragen wie im echten Gespräch und antwortest laut. Danach siehst du, was gut war, was du üben kannst, und wie du vor der Kamera wirkst.")}</p>
         <p className="text-xs text-muted">{t("Dein Bild bleibt auf deinem Gerät und wird nicht übertragen oder gespeichert. Deine Antworten werden in Text umgewandelt, die Aufnahme selbst wird nicht gespeichert. Dein Coach sieht die Auswertung.")}</p>
-        <StartTrainingButton appId={app.id} again={past.length > 0} lang={await trainingLangFor(c, app.id)} />
+        <StartTrainingButton appId={app.id} again={past.length > 0} lang={await trainingLangFor(c, app.id)} info={info} />
       </section>
       {shown && (
         <section className="space-y-3">

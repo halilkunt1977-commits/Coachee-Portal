@@ -73,7 +73,7 @@ async function jobContext(c: Coachee, a: AppRow) {
 }
 
 /** Neues Training anlegen: Fragen bestimmen. Prüfen, ob der Aufruf erlaubt ist, muss der Aufrufer. */
-export async function startTraining(c: Coachee, appId: string, userId: string, opts: { count?: number; voice?: TrainingVoice } = {}): Promise<string | null> {
+export async function startTraining(c: Coachee, appId: string, userId: string, opts: { count?: number; voice?: TrainingVoice; fresh?: boolean } = {}): Promise<string | null> {
   const count = (QUESTION_COUNTS as readonly number[]).includes(Number(opts.count)) ? Number(opts.count) : DEFAULT_COUNT;
   const voice: TrainingVoice = opts.voice === "m" ? "m" : "f";
   const a = await loadApp(c, appId);
@@ -83,7 +83,8 @@ export async function startTraining(c: Coachee, appId: string, userId: string, o
   let questions: string[] = [];
   // Deutsche Gesprächsvorbereitung vorhanden: dieselben Fragen üben
   const prep = a.interview ? normalizeInterview(a.interview) : null;
-  if (lang === "de" && prep && prep.questions.length >= count) questions = prep.questions.map((q) => q.question).filter(Boolean).slice(0, count);
+  // Hat der Coachee eigene Infos zur Stelle eingetragen (fresh), werden die Fragen neu daraus erstellt
+  if (!opts.fresh && lang === "de" && prep && prep.questions.length >= count) questions = prep.questions.map((q) => q.question).filter(Boolean).slice(0, count);
   if (questions.length < Math.min(count, 4)) {
     const r = await jsonResponse<{ questions: string[] }>({
       coacheeId: c.id,
