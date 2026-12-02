@@ -2446,4 +2446,9 @@ export const TR: Record<string, string> = {
   "Übernehmen und Businessplan schreiben": "Aktar ve iş planını yaz",
   "Nur Zahlen in den Finanzplan übernehmen": "Sadece rakamları finans planına aktar",
   "Zum Businessplan": "İş planına",
+  "Infos zu dieser Stelle": "Bu pozisyon hakkında bilgiler",
+  "Aufgaben, Anforderungen, was du über die Firma weißt oder worauf du dich vorbereiten willst. Die Fragen im Training richten sich danach.": "Görevler, beklentiler, firma hakkında bildiklerin veya hazırlanmak istediğin konular. Antrenmandaki sorular buna göre hazırlanır.",
+  "z. B. Anzeigentext hier einfügen …": "ör. ilan metnini buraya yapıştır …",
+  "Training vorbereiten": "Antrenmanı hazırla",
+  "Neues Training vorbereiten": "Yeni antrenman hazırla",
 };

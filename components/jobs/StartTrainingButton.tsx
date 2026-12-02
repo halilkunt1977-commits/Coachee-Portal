@@ -6,17 +6,23 @@ import { useT } from "@/components/i18n/LangProvider";
 import { DEFAULT_COUNT, INTERVIEWER, QUESTION_COUNTS, type TrainingLang, type TrainingVoice } from "@/lib/jobs/training-shared";
 import { Interviewer } from "./Interviewer";
 
-/** Training starten: Gegenüber (Interviewerin oder Interviewer) und Zahl der Fragen wählen */
-export function StartTrainingButton({ appId, again, lang }: { appId: string; again: boolean; lang: TrainingLang }) {
+/** Training vorbereiten: Infos zur Stelle eintragen, Gegenüber (Interviewerin oder Interviewer) und Zahl der Fragen wählen */
+export function StartTrainingButton({ appId, again, lang, info: initialInfo = "" }: { appId: string; again: boolean; lang: TrainingLang; info?: string }) {
   const t = useT();
   const router = useRouter();
   const [busy, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [voice, setVoice] = useState<TrainingVoice>("f");
   const [count, setCount] = useState<number>(DEFAULT_COUNT);
+  const [info, setInfo] = useState(initialInfo);
   const label = (n: number) => (n === 6 ? t("kurz") : n === 10 ? t("normal") : t("ausführlich"));
   return (
     <div className="space-y-4">
+      <label className="block space-y-2">
+        <span className="block text-sm font-semibold">{t("Infos zu dieser Stelle")}</span>
+        <span className="block text-xs text-muted">{t("Aufgaben, Anforderungen, was du über die Firma weißt oder worauf du dich vorbereiten willst. Die Fragen im Training richten sich danach.")}</span>
+        <textarea value={info} onChange={(e) => setInfo(e.target.value)} rows={7} maxLength={20000} className="input min-h-32" placeholder={t("z. B. Anzeigentext hier einfügen …")} />
+      </label>
       <div className="space-y-2">
         <p className="text-sm font-semibold">{t("Wer führt das Gespräch?")}</p>
         <div className="grid grid-cols-2 gap-3 sm:max-w-md">
@@ -48,13 +54,13 @@ export function StartTrainingButton({ appId, again, lang }: { appId: string; aga
         onClick={() =>
           start(async () => {
             setError(null);
-            const r = await newTraining(appId, { count, voice });
+            const r = await newTraining(appId, { count, voice, info });
             if (r.ok) router.push(`/mein-bereich/bewerbungen/${appId}/training?t=${r.id}`);
             else setError(t(r.error));
           })
         }
       >
-        {busy ? t("Fragen werden vorbereitet …") : again ? t("Neues Training starten") : t("Training starten")}
+        {busy ? t("Fragen werden vorbereitet …") : again ? t("Neues Training vorbereiten") : t("Training vorbereiten")}
       </button>
       {error && <p className="text-sm text-danger" role="alert">{error}</p>}
     </div>
