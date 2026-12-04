@@ -22,6 +22,7 @@ export const coachNav = (b: { mails?: number; unread?: number; tasks?: number; t
     label: "System",
     items: [
       { href: "/coach/freigaben", label: "Freigaben", icon: "spark" },
+      { href: "/coach/traeger", label: "Bildungsträger", icon: "settings" },
       { href: "/coach/datensicherung", label: "Datensicherung", icon: "shield", badge: b.backup },
     ],
   },

@@ -1,5 +1,4 @@
 import "server-only";
-import { TRAEGER_LABEL } from "./units";
 
 /*
  * Anwesenheitsliste zum Verschicken an den Bildungsträger: alle Termine mit Datum, Uhrzeit, Dauer und UE,
@@ -39,7 +38,7 @@ export function attendanceHtml(rows: ListRow[], meta: Meta, fontCss: string) {
     ["Gutschein- / Kunden-Nr.", meta.voucher],
     ["Maßnahme", meta.measure],
     ["Zeitraum", meta.start || meta.end ? `${deDate(meta.start) || "…"} – ${deDate(meta.end) || "…"}` : null],
-    ["Bildungsträger", meta.traeger ? TRAEGER_LABEL[meta.traeger] ?? meta.traeger : null],
+    ["Bildungsträger", meta.traeger],
     ["Coach", meta.coach],
   ].filter(([, v]) => v);
   const footer = `${esc(meta.name).replace(/"/g, "")} · Anwesenheitsliste`;

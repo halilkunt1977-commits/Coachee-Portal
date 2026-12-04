@@ -5,6 +5,7 @@ import { audit, getSession } from "@/lib/auth";
 import { cvFontCss } from "@/lib/cv/fonts";
 import { htmlToPdf } from "@/lib/cv/pdf";
 import { one, query } from "@/lib/db";
+import { getTraeger } from "@/lib/traeger";
 
 export async function GET(_request: NextRequest, ctx: RouteContext<"/api/anwesenheit/[id]/pdf">) {
   const { id } = await ctx.params;
@@ -31,10 +32,11 @@ export async function GET(_request: NextRequest, ctx: RouteContext<"/api/anwesen
     ),
     one<{ name: string }>("SELECT name FROM users WHERE id = $1", [c.coach_id]),
   ]);
+  const traeger = await getTraeger(c.traeger);
   const html = attendanceHtml([...rows, ...today], {
     name: fullName(c), coach: coach?.name ?? "Coach",
     date: new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Berlin" }),
-    traeger: c.traeger, voucher: c.voucher_number, measure: c.measure_type, start: c.start_date ? String(c.start_date) : null, end: c.end_date ? String(c.end_date) : null,
+    traeger: traeger?.name ?? null, voucher: c.voucher_number, measure: c.measure_type, start: c.start_date ? String(c.start_date) : null, end: c.end_date ? String(c.end_date) : null,
     total: c.units_total != null ? Number(c.units_total) : null,
   }, cvFontCss());
   let pdf: Uint8Array;

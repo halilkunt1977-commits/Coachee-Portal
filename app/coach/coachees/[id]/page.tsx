@@ -45,6 +45,7 @@ import { AkteTermine } from "@/components/calendar/AkteTermine";
 import { HandbookView } from "@/components/handbuch/HandbookView";
 import { handbookFor } from "@/lib/handbuch/store";
 import { FeatureBlock } from "@/components/features/Parts";
+import { traegerOptions } from "@/lib/traeger";
 
 type Meeting = { id: string; held_on: string; units: number; format: string; title: string; notes: string; results: string; next_steps: string; internal_note: string; shared: boolean; ai_questions: string[]; analyzed_at: string | null; doc_text: string; doc_auto: boolean };
 
@@ -97,7 +98,7 @@ const actionLabel: Record<string, string> = {
   attendance_added: "Anwesenheit eingetragen", attendance_deleted: "Anwesenheit gelöscht", attendance_mail_assigned: "Anwesenheits-Mail zugeordnet",
   document_uploaded: "Dokument hochgeladen", document_updated: "Dokument geändert", document_deleted: "Dokument gelöscht",
   attendance_from_document: "Anwesenheit aus Dokument übernommen", coaching_closed: "Coaching abgeschlossen", coaching_reopened: "Coaching wieder aufgenommen",
-  attendance_updated: "Anwesenheit geändert", attendance_pdf: "Anwesenheitsliste als PDF", attendance_moved: "Anwesenheit verschoben",
+  attendance_updated: "Anwesenheit geändert", attendance_pdf: "Anwesenheitsliste als PDF", traeger_created: "Bildungsträger angelegt", traeger_updated: "Bildungsträger geändert", traeger_deleted: "Bildungsträger gelöscht", attendance_moved: "Anwesenheit verschoben",
   coachee_deleted: "Coachee gelöscht", milestone_done: "Etappe abgehakt", milestone_undone: "Etappe zurückgenommen",
   appointment_created: "Termin angelegt", appointment_updated: "Termin geändert", appointment_cancelled: "Termin abgesagt", appointment_deleted: "Termin gelöscht",
   handbook_pdf: "Handbuch als PDF geladen", contact_updated: "Eigene Kontaktdaten geändert",
@@ -270,7 +271,7 @@ export default async function CoacheePage({ params, searchParams }: PageProps<"/
       {tab === "nachrichten" && <Messages coacheeId={c.id} selfId={coach.id} firstName={c.first_name} />}
       {tab === "stammdaten" && (
         <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-          <div className="card"><StammdatenForm c={c} /></div>
+          <div className="card"><StammdatenForm c={c} traeger={await traegerOptions()} /></div>
           <div className="space-y-4">
             <div className="card space-y-3">
               <h2 className="h2">Zugang</h2>
