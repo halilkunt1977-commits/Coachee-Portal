@@ -2,7 +2,8 @@ import Link from "next/link";
 import { deleteAttendance } from "@/app/actions/anwesenheit";
 import type { Coachee } from "@/lib/access";
 import { namesMatch } from "@/lib/attendance/parse";
-import { SOURCE_LABEL, TRAEGER_LABEL } from "@/lib/attendance/units";
+import { SOURCE_LABEL } from "@/lib/attendance/units";
+import { getTraeger } from "@/lib/traeger";
 import { query } from "@/lib/db";
 import { Empty, Notice, formatDate, formatDateTime, formatUnits } from "../ui";
 import { AttendanceForm, EditEntry, MoveEntry } from "./Forms";
@@ -45,7 +46,7 @@ function entryFlags(rows: Row[], first: string, last: string) {
 
 export async function AttendancePanel({ coachee: c, used, oldestFirst = false }: { coachee: Coachee; used: number; oldestFirst?: boolean }) {
   const dir = oldestFirst ? "ASC" : "DESC";
-  const [rows, meetingUnits, open, coachees] = await Promise.all([
+  const [rows, meetingUnits, open, coachees, traeger] = await Promise.all([
     query<Row>(
       `SELECT a.id, a.held_on, a.starts_at, a.ends_at, a.units, a.rest_units, a.source, a.note, a.mail_id,
               m.subject, m.from_addr, m.received_at, m.body, m.parsed->>'name' AS mail_name
@@ -56,6 +57,7 @@ export async function AttendancePanel({ coachee: c, used, oldestFirst = false }:
     query<{ units: number }>("SELECT COALESCE(sum(units), 0) AS units FROM meetings WHERE coachee_id = $1", [c.id]),
     query<{ n: number }>("SELECT count(*)::int AS n FROM attendance_mails WHERE coach_id = $1 AND status = 'offen'", [c.coach_id]),
     query<{ id: string; name: string }>("SELECT id, first_name || ' ' || last_name AS name FROM coachees WHERE coach_id = $1 AND archived_at IS NULL ORDER BY status = 'aktiv' DESC, last_name, first_name", [c.coach_id]),
+    getTraeger(c.traeger),
   ]);
   const others = coachees;
   const flags = entryFlags(rows, c.first_name, c.last_name);
@@ -163,7 +165,7 @@ export async function AttendancePanel({ coachee: c, used, oldestFirst = false }:
         <div className="card space-y-3">
           <h2 className="h2">Termin eintragen</h2>
           <p className="text-sm text-muted">
-            Träger: {c.traeger ? TRAEGER_LABEL[c.traeger] : <>noch nicht festgelegt, siehe <Link href="?tab=stammdaten" className="link">Stammdaten</Link></>}.
+            Träger: {traeger ? <>{traeger.name}{traeger.email && <> · <a href={`mailto:${traeger.email}`} className="link">{traeger.email}</a></>}</> : <>noch nicht festgelegt, siehe <Link href="?tab=stammdaten" className="link">Stammdaten</Link></>}.
             {c.traeger === "erfolgspfad" && " Termine kommen automatisch per Mail, hier nur Ausnahmen nachtragen."}
           </p>
           <AttendanceForm coacheeId={c.id} avocons={c.traeger === "avocons"} />

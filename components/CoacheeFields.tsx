@@ -1,7 +1,9 @@
 import type { Coachee } from "@/lib/access";
 import { Field, Select, TextArea } from "./ui";
 
-export function CoacheeFields({ c }: { c?: Partial<Coachee> }) {
+export type TraegerChoice = { key: string; name: string; attendance: "mail" | "manuell" };
+
+export function CoacheeFields({ c, traeger }: { c?: Partial<Coachee>; traeger: TraegerChoice[] }) {
   return (
     <div className="space-y-6">
       <section className="grid gap-4 sm:grid-cols-2">
@@ -37,13 +39,11 @@ export function CoacheeFields({ c }: { c?: Partial<Coachee> }) {
         <Field label="Gutschein- / Kunden-Nummer" name="voucher_number" defaultValue={c?.voucher_number ?? ""} hint="Steht im Kopf der Beratungsdokumentation." />
         <Field label="Maßnahmeart" name="measure_type" defaultValue={c?.measure_type ?? ""} placeholder="z. B. 04-ORC (40 UE)" />
         <Field label="Bewilligte Unterrichtseinheiten" name="units_total" inputMode="decimal" defaultValue={c?.units_total ?? ""} hint="Zum Beispiel 40. Wird mit der Anwesenheit verrechnet." />
-        <Select label="Bildungsträger" name="traeger" defaultValue={c?.traeger ?? ""} >
+        <Select label="Bildungsträger" name="traeger" defaultValue={c?.traeger ?? ""}>
           <option value="">–</option>
-          <option value="erfolgspfad">Erfolgspfad (Anwesenheit kommt per Mail)</option>
-          <option value="avocons">AVOCONS (Anwesenheit selbst eintragen)</option>
-          <option value="genialstart">genialstart</option>
-          <option value="diwb">DIWB (Anwesenheit selbst eintragen)</option>
-          <option value="sonstige">Anderer Träger</option>
+          {traeger.map((t) => (
+            <option key={t.key} value={t.key}>{t.name}{t.attendance === "mail" ? " (Anwesenheit kommt per Mail)" : t.key === "sonstige" ? "" : " (Anwesenheit selbst eintragen)"}</option>
+          ))}
         </Select>
         <Field label="Beginn" name="start_date" type="date" defaultValue={c?.start_date ?? ""} />
         <Field label="Ende" name="end_date" type="date" defaultValue={c?.end_date ?? ""} />
