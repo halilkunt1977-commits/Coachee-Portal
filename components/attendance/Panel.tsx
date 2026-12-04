@@ -77,6 +77,10 @@ export async function AttendancePanel({ coachee: c, used, oldestFirst = false }:
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
       <div className="min-w-0 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-muted">Liste mit allen Terminen zum Verschicken an den Träger. Ein heutiger Kalendertermin ist schon mit drin.</p>
+          <a href={`/api/anwesenheit/${c.id}/pdf`} className="btn tap">Anwesenheitsliste (PDF)</a>
+        </div>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {tiles.map((t) => (
             <div key={t.label} className="card p-4 sm:p-4">
