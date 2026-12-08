@@ -10,7 +10,7 @@ export function NewCvForm({ coacheeId, ai, coach, defaultName }: { coacheeId: st
   const [state, action] = useActionState(createCv.bind(null, coacheeId), undefined);
   const [start, setStart] = useState(ai ? "datei" : "akte");
   const options = [
-    ai && { key: "datei", title: t("Bisherigen Lebenslauf hochladen"), text: coach ? "PDF oder Word. Die KI überträgt alles in die Felder, danach wird gemeinsam verbessert." : t("PDF oder Word. Alles wird in die Felder übertragen, danach verbessert ihr ihn gemeinsam.") },
+    ai && { key: "datei", title: t("Bisherigen Lebenslauf hochladen"), text: coach ? "PDF, Word oder Foto, auch eingescannt. Die KI überträgt alles in die Felder, danach wird gemeinsam verbessert." : t("PDF, Word oder Foto. Alles wird in die Felder übertragen, danach verbessert ihr ihn gemeinsam.") },
     { key: "akte", title: coach ? "Mit den Daten aus der Akte" : t("Mit meinen Daten starten"), text: t("Name, Kontakt und die Kenntnisse aus dem Kompetenzprofil sind schon eingetragen.") },
     { key: "leer", title: t("Leer beginnen"), text: t("Nur der Name ist eingetragen.") },
   ].filter(Boolean) as { key: string; title: string; text: string }[];
@@ -34,7 +34,7 @@ export function NewCvForm({ coacheeId, ai, coach, defaultName }: { coacheeId: st
       {start === "datei" && (
         <label className="block">
           <span className="label">{t("Datei")}</span>
-          <input type="file" name="datei" required accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" className="input file:mr-3 file:rounded-lg file:border-0 file:bg-tint file:px-3 file:py-1 file:text-sm file:font-semibold file:text-accent" />
+          <input type="file" name="datei" required accept=".pdf,.docx,.txt,.jpg,.jpeg,.png,.webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,image/jpeg,image/png,image/webp" className="input file:mr-3 file:rounded-lg file:border-0 file:bg-tint file:px-3 file:py-1 file:text-sm file:font-semibold file:text-accent" />
           {coach && <span className="hint block">Name, E-Mail und Telefon werden vor der KI entfernt und danach wieder eingesetzt.</span>}
         </label>
       )}

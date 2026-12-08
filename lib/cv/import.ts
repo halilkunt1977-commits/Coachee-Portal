@@ -1,31 +1,50 @@
 import "server-only";
-import { AiError, jsonResponse, pseudonymize } from "../ai";
+import { AiError, jsonResponse, pseudonymize, readScan } from "../ai";
 import { normalizeCv, type CvData } from "./types";
 
 export const CV_UPLOAD_TYPES: Record<string, string> = {
   "application/pdf": "pdf",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
   "text/plain": "txt",
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
 };
+const IMAGE_MIME: Record<string, string> = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
+const tidy = (t: string) => t.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
 
-/** Text aus PDF, Word (docx) oder Textdatei holen. */
-export async function extractCvText(file: File) {
-  const kind = CV_UPLOAD_TYPES[file.type] ?? (/\.docx$/i.test(file.name) ? "docx" : /\.pdf$/i.test(file.name) ? "pdf" : /\.txt$/i.test(file.name) ? "txt" : null);
-  if (!kind) throw new AiError("Bitte eine PDF-, Word- (docx) oder Textdatei hochladen.");
+/**
+ * Text aus PDF, Word (docx), Textdatei oder Foto holen. Hat eine PDF keine Textebene (eingescannt) oder ist es ein Foto,
+ * schreibt die KI den Text ab, damit auch solche Lebensläufe übernommen werden.
+ */
+export async function extractCvText(file: File, usage: { coacheeId: string; userId: string }) {
+  const byName = file.name.match(/\.(pdf|docx|txt|jpe?g|png|webp)$/i)?.[1].toLowerCase().replace("jpeg", "jpg");
+  const kind = CV_UPLOAD_TYPES[file.type] ?? byName ?? null;
+  if (!kind) throw new AiError("Bitte eine PDF-, Word- (docx) oder Textdatei oder ein Foto (JPG, PNG) hochladen.");
   const buf = Buffer.from(await file.arrayBuffer());
   let text = "";
   if (kind === "pdf") {
-    const { extractText, getDocumentProxy } = await import("unpdf");
-    const pdf = await getDocumentProxy(new Uint8Array(buf));
-    text = (await extractText(pdf, { mergePages: true })).text;
+    try {
+      const { extractText, getDocumentProxy } = await import("unpdf");
+      const pdf = await getDocumentProxy(new Uint8Array(buf));
+      text = (await extractText(pdf, { mergePages: true })).text;
+    } catch (e) {
+      if (/password/i.test(String(e))) throw new AiError("Die PDF ist mit einem Passwort geschützt. Bitte ohne Schutz speichern und erneut hochladen.");
+      text = "";
+    }
   } else if (kind === "docx") {
     const mammoth = await import("mammoth");
     text = (await mammoth.extractRawText({ buffer: buf })).value;
-  } else {
+  } else if (kind === "txt") {
     text = buf.toString("utf8");
   }
-  text = text.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
-  if (text.length < 80) throw new AiError("In der Datei steht kaum lesbarer Text. Ist es ein eingescanntes Bild? Dann bitte als Word-Datei oder PDF mit Text hochladen.");
+  text = tidy(text);
+  // Eingescannte PDF (kaum Text) oder Foto: abschreiben lassen
+  if (text.length < 80 && (kind === "pdf" || IMAGE_MIME[kind])) {
+    const scanned = tidy(await readScan(buf, kind === "pdf" ? "application/pdf" : IMAGE_MIME[kind], file.name || `Lebenslauf.${kind}`, { ...usage, purpose: "lebenslauf_scan" }));
+    if (scanned.length > text.length) text = scanned;
+  }
+  if (text.length < 80) throw new AiError("In der Datei steht kaum lesbarer Text, auch nicht im eingescannten Bild. Bitte eine schärfere Fassung, eine Word-Datei oder ein Foto hochladen.");
   return { text: text.slice(0, 30_000), buffer: buf };
 }
 

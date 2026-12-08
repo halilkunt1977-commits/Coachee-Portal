@@ -112,6 +112,32 @@ export async function readImage(data: Buffer, mime: string, usage: Usage): Promi
   return response.output_text.trim();
 }
 
+/**
+ * Eingescanntes Dokument (PDF ohne Textebene oder Foto) wörtlich abschreiben lassen, z. B. einen Lebenslauf.
+ * Die Datei wird nur für diese Anfrage gesendet und bei OpenAI nicht gespeichert.
+ */
+export async function readScan(data: Buffer, mime: string, filename: string, usage: Usage): Promise<string> {
+  if (!aiEnabled()) throw new AiError(AI_MISSING);
+  if (mockAi()) {
+    await logUsage(usage, "mock");
+    return "Lebenslauf (Test ohne KI)\nBerufserfahrung\n2019-01 bis heute Lagerist, Muster GmbH, Köln: Wareneingang, Kommissionierung, SAP\nAusbildung\n2015-08 bis 2018-07 Fachlagerist, IHK Köln\nSprachen: Deutsch Muttersprache, Englisch gut";
+  }
+  const url = `data:${mime};base64,${data.toString("base64")}`;
+  const part = mime === "application/pdf" ? { type: "input_file" as const, filename, file_data: url } : { type: "input_image" as const, image_url: url, detail: "high" as const };
+  const model = MODEL();
+  const response = await openai().responses.create({
+    model,
+    instructions:
+      "Schreibe den Text dieses eingescannten Dokuments vollständig und wörtlich ab, in der Originalsprache, Seite für Seite in der Lesereihenfolge. Überschriften, Daten, Aufzählungen und Tabellenzeilen genau übernehmen. Nichts zusammenfassen, nichts ergänzen, keine Bildbeschreibung, ohne Vorrede.",
+    input: [{ role: "user", content: [part] }],
+    reasoning: { effort: "low" },
+    max_output_tokens: 8000,
+    store: false,
+  });
+  await logUsage(usage, model, response.usage?.input_tokens, response.usage?.output_tokens);
+  return response.output_text.trim();
+}
+
 /** Sprache zu Text. Die Aufnahme wird nur im Arbeitsspeicher gehalten und nirgends abgelegt. */
 export async function transcribe(file: File, usage: Usage, language: "de" | "tr" = "de") {
   if (!aiEnabled()) throw new AiError(AI_MISSING);
