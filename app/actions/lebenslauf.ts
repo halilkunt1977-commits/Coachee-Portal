@@ -102,7 +102,7 @@ export async function createCv(coacheeId: string, _prev: FormState, fd: FormData
     if (file.size > 10 * 1024 * 1024) return { error: "Die Datei ist größer als 10 MB." };
     try {
       await assertAiAllowed(user, { feature: "lebenslauf_import", coachee: c });
-      const { text: content, buffer } = await extractCvText(file);
+      const { text: content, buffer } = await extractCvText(file, { coacheeId: c.id, userId: user.id });
       const parsed = await parseCvText(content, { coacheeId: c.id, userId: user.id, firstName: c.first_name, lastName: c.last_name, email: c.email, phone: c.phone ?? "" });
       // Kenntnisse aus der Akte sind deutsch, passen also nur in einen deutschen Lebenslauf
       if (!parsed.skills.length && parsed.language === "de") parsed.skills = data.skills;

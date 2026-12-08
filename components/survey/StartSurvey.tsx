@@ -33,8 +33,8 @@ export function StartSurvey({ coacheeId, cvs, coach, upload = true }: { coacheeI
         )}
         {from === "datei" && (
           <label className="block">
-            <span className="label">{t("Lebenslauf (PDF oder Word)")}</span>
-            <input type="file" name="datei" required accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" className="input file:mr-3 file:rounded-lg file:border-0 file:bg-tint file:px-3 file:py-1 file:text-sm file:font-semibold file:text-accent" />
+            <span className="label">{t("Lebenslauf (PDF, Word oder Foto)")}</span>
+            <input type="file" name="datei" required accept=".pdf,.docx,.txt,.jpg,.jpeg,.png,.webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,image/jpeg,image/png,image/webp" className="input file:mr-3 file:rounded-lg file:border-0 file:bg-tint file:px-3 file:py-1 file:text-sm file:font-semibold file:text-accent" />
           </label>
         )}
         <SubmitButton pendingText={t("Dein Bogen wird vorbereitet, das dauert etwa eine Minute …")}>{t("Bogen erstellen")}</SubmitButton>
