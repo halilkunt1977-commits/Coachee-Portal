@@ -61,6 +61,8 @@ export type TrainingReport = {
 
 export type TrainingRow = {
   id: string;
+  /** vom Coach mit eigenen Fragen angelegt */
+  by_coach: boolean;
   voice: TrainingVoice;
   title: string;
   interview_lang: TrainingLang;
@@ -73,6 +75,18 @@ export type TrainingRow = {
 };
 
 export const MAX_ANSWER_SECONDS = 150;
+
+/** Höchstzahl eigener Fragen des Coachs */
+export const MAX_COACH_QUESTIONS = 20;
+
+/** Eigene Fragen des Coachs: eine je Zeile, Aufzählungszeichen und Nummern weg */
+export function parseCoachQuestions(raw: string) {
+  return raw
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^\s*(?:[-*•–]|\d{1,2}[.)])\s*/, "").trim().slice(0, 400))
+    .filter(Boolean)
+    .slice(0, MAX_COACH_QUESTIONS);
+}
 
 const FILLERS: Record<TrainingLang, RegExp> = {
   de: /\b(äh|ähm|öhm|ehm|hm|halt|sozusagen|quasi|irgendwie)\b/gi,

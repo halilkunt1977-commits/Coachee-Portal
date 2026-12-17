@@ -110,14 +110,38 @@ Jede Frage kurz und gesprochen, höfliche Form (${lang === "tr" ? "„siz“" : 
 export async function loadTraining(c: Coachee, id: string) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   return one<TrainingRow & { application_id: string | null }>(
-    "SELECT id, application_id, voice, title, interview_lang, feedback_lang, questions, answers, report, created_at, finished_at FROM interview_trainings WHERE id = $1 AND coachee_id = $2",
+    "SELECT id, application_id, by_coach, voice, title, interview_lang, feedback_lang, questions, answers, report, created_at, finished_at FROM interview_trainings WHERE id = $1 AND coachee_id = $2",
     [id, c.id],
   );
 }
 
+/**
+ * Training mit Fragen, die der Coach vorgibt. Die Fragen werden so gestellt, wie der Coach sie geschrieben hat.
+ * Sprache des Gesprächs: wie bei der Stelle, sonst Türkisch bei Adresse in der Türkei oder türkisch geschriebenen Fragen.
+ */
+export async function assignTraining(c: Coachee, coachId: string, opts: { title: string; questions: string[]; appId?: string | null; voice: TrainingVoice }) {
+  const a = opts.appId ? await loadApp(c, opts.appId) : null;
+  const turkey = await inTurkey(c);
+  const lang: TrainingLang = a ? await interviewLang(c, a, turkey) : turkey || /[ğışİĞŞ]/.test(opts.questions.join(" ")) ? "tr" : "de";
+  const title = (opts.title.trim() || (a ? [a.title, a.employer].filter(Boolean).join(" · ") : "Interview-Training")).slice(0, 300);
+  const row = await one<{ id: string }>(
+    "INSERT INTO interview_trainings (coachee_id, application_id, title, interview_lang, feedback_lang, questions, created_by, voice, by_coach) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,true) RETURNING id",
+    [c.id, a?.id ?? null, title, lang, turkey || c.language === "tr" ? "tr" : "de", JSON.stringify(opts.questions), coachId, opts.voice],
+  );
+  return row?.id ?? null;
+}
+
+/** Vom Coach vorbereitete Trainings, die der Coachee noch nicht abgeschlossen hat */
+export const openCoachTrainings = (coacheeId: string) =>
+  query<TrainingRow & { application_id: string | null }>(
+    `SELECT id, application_id, by_coach, voice, title, interview_lang, feedback_lang, questions, answers, report, created_at, finished_at FROM interview_trainings
+      WHERE coachee_id = $1 AND by_coach AND finished_at IS NULL ORDER BY created_at DESC LIMIT 20`,
+    [coacheeId],
+  );
+
 export const trainingsFor = (coacheeId: string, appId?: string) =>
   query<TrainingRow & { application_id: string | null }>(
-    `SELECT id, application_id, voice, title, interview_lang, feedback_lang, questions, answers, report, created_at, finished_at FROM interview_trainings
+    `SELECT id, application_id, by_coach, voice, title, interview_lang, feedback_lang, questions, answers, report, created_at, finished_at FROM interview_trainings
       WHERE coachee_id = $1 AND ($2::uuid IS NULL OR application_id = $2) AND finished_at IS NOT NULL ORDER BY created_at DESC LIMIT 30`,
     [coacheeId, appId ?? null],
   );

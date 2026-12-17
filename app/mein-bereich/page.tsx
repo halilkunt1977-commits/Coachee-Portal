@@ -24,6 +24,7 @@ import { FOERDERUNGEN } from "@/lib/handbuch/foerderung";
 import { inboxEntries, inboxThread, inboxUnread, type InboxEntry } from "@/lib/coachee-inbox";
 import { VideoTeaser } from "@/components/erklaervideo/VideoTeaser";
 import { hasFeature } from "@/lib/features";
+import { openCoachTrainings } from "@/lib/jobs/training";
 import type { T } from "@/lib/i18n";
 import { getT, serverLang } from "@/lib/i18n-server";
 import { ActivityCard, DoneItem, Feature, Panel, StatTile, StepCard, SummitArt } from "@/components/dashboard/Home";
@@ -140,6 +141,7 @@ export default async function MyArea() {
 
   // Besuch heute einmal merken (für „Tage in Folge aktiv“)
   await query("INSERT INTO audit_log (user_id, coachee_id, action) SELECT $1, $2, 'besuch' WHERE NOT EXISTS (SELECT 1 FROM audit_log WHERE user_id = $1 AND action = 'besuch' AND created_at >= date_trunc('day', now() AT TIME ZONE 'Europe/Berlin') AT TIME ZONE 'Europe/Berlin')", [user.id, c.id]).catch(() => undefined);
+  const coachTrainings = c.coaching_type === "job" && hasFeature(c, "interview_training") ? await openCoachTrainings(c.id) : [];
   const [meetings, tasks, coach, profile, docs, progress, [nextAppt], inbox, thread, unread, activeDays, doneTasks] = await Promise.all([
     // Nur freigegebene Gespräche, interne Notizen werden gar nicht erst geladen
     query<SharedMeeting>("SELECT id, held_on, units, title, notes, results, next_steps FROM meetings WHERE coachee_id = $1 AND shared ORDER BY held_on DESC, created_at DESC", [c.id]),
@@ -224,6 +226,7 @@ export default async function MyArea() {
                       {newMessages === unread ? t(unread === 1 ? "{n} neue Nachricht im Posteingang" : "{n} neue Nachrichten im Posteingang", { n: unread }) : t("{n} Neues im Posteingang", { n: unread })}
                     </Link>
                   )}
+                  {coachTrainings.length > 0 && <Link href={coachTrainings.length === 1 ? `/mein-bereich/training/${coachTrainings[0].id}` : "/mein-bereich/bewerbungen"} className="inline-flex min-h-10 items-center rounded-full bg-accent px-3.5 py-1.5 font-semibold text-white transition hover:brightness-110">{t("Interview-Training von deinem Coach")}</Link>}
                   {(progress.jobs?.proposals ?? 0) > 0 && <Link href="/mein-bereich/bewerbungen" className="inline-flex min-h-10 items-center rounded-full bg-gold px-3.5 py-1.5 font-semibold text-night transition hover:brightness-110">{t(progress.jobs?.proposals === 1 ? "{n} neue Stelle für dich" : "{n} neue Stellen für dich", { n: progress.jobs?.proposals ?? 0 })}</Link>}
                   {(progress.jobs?.due ?? 0) > 0 && <Link href="/mein-bereich/bewerbungen" className="inline-flex min-h-10 items-center rounded-full border border-danger/30 bg-danger-soft px-3.5 py-1.5 font-semibold text-danger">{t("Heute nachfassen: {n}", { n: progress.jobs?.due ?? 0 })}</Link>}
                 </div>
