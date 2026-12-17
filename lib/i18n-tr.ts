@@ -2451,4 +2451,9 @@ export const TR: Record<string, string> = {
   "z. B. Anzeigentext hier einfügen …": "ör. ilan metnini buraya yapıştır …",
   "Training vorbereiten": "Antrenmanı hazırla",
   "Neues Training vorbereiten": "Yeni antrenman hazırla",
+  "Interview-Training von deinem Coach": "Koçundan mülakat provası",
+  "Dein Coach hat Fragen für dich vorbereitet. Übe das Gespräch vor der Kamera, danach bekommst du eine Auswertung.": "Koçun senin için sorular hazırladı. Görüşmeyi kamera karşısında prova et, ardından bir değerlendirme alacaksın.",
+  "{n} Fragen": "{n} soru",
+  "{n} beantwortet": "{n} cevaplandı",
+  "Jetzt üben": "Şimdi başla",
 };
