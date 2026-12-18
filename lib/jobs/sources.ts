@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { cleanWas, JobSearchError, PAGE_SIZE, searchJobs } from "./ba";
-import { SOURCE_LABEL, jobKey, type Job, type JobQuery, type JobSource, type Land } from "./shared";
+import { SOURCE_LABEL, employerMatches, jobKey, type Job, type JobQuery, type JobSource, type Land } from "./shared";
 
 /*
  * Stellensuche über mehrere Börsen: immer die Bundesagentur, dazu Adzuna und Jooble, sobald deren Zugangsschlüssel
@@ -64,7 +64,7 @@ const isoDay = (v: unknown) => {
 /** Suchbegriff für Börsen ohne eigene Filter: Ausbildung/Praktikum und Homeoffice als Stichwort ergänzen */
 function keywords(q: JobQuery) {
   const extra = [q.angebotsart === 4 && "Ausbildung", q.angebotsart === 34 && "Praktikum", q.arbeitszeit.split(";").includes("ho") && "Homeoffice"];
-  return [cleanWas(q.was), ...extra].filter(Boolean).join(" ");
+  return [cleanWas(q.was), q.firma?.trim(), ...extra].filter(Boolean).join(" ");
 }
 
 // Personaldienstleister erkennen, wenn „ohne Zeitarbeit“ gewählt ist (die anderen Börsen haben dafür keinen Filter)
@@ -203,7 +203,7 @@ export async function searchCareerjet(q: JobQuery, page = 1, visitor?: Visitor):
   if (q.angebotsart === 2) return { jobs: [], total: 0 };
   const params = new URLSearchParams({ locale_code: "tr_TR", sort: "date", page_size: String(PAGE_SIZE), page: String(Math.min(10, page)), user_ip: visitor.ip, user_agent: visitor.agent || "Mozilla/5.0" });
   // Türkische Anzeigen: Homeoffice heißt dort „uzaktan“, Ausbildung/Praktikum laufen über contract_type
-  const what = [cleanWas(q.was), q.arbeitszeit.split(";").includes("ho") && "uzaktan"].filter(Boolean).join(" ");
+  const what = [cleanWas(q.was), q.firma?.trim(), q.arbeitszeit.split(";").includes("ho") && "uzaktan"].filter(Boolean).join(" ");
   if (what) params.set("keywords", what);
   if (q.wo.trim()) {
     params.set("location", q.wo.trim());
@@ -306,5 +306,11 @@ export async function searchAll(q: JobQuery, page = 1, visitor?: Visitor): Promi
     if (!(first.reason instanceof JobSearchError)) console.error("Stellensuche", first.reason);
     throw first.reason instanceof JobSearchError ? first.reason : new JobSearchError("Die Jobbörsen antworten gerade nicht. Bitte gleich noch einmal versuchen.");
   }
-  return { jobs: merge(ok.map((r) => r.jobs)), total: ok.reduce((n, r) => n + r.total, 0), sources };
+  const jobs = merge(ok.map((r) => r.jobs));
+  // Mit Firma: nur Treffer dieses Arbeitgebers (die Börsen suchen den Namen sonst auch im Anzeigentext)
+  if (q.firma?.trim()) {
+    const own = jobs.filter((j) => employerMatches(j.employer, q.firma));
+    return { jobs: own, total: own.length < jobs.length ? own.length : ok.reduce((n, r) => n + r.total, 0), sources };
+  }
+  return { jobs, total: ok.reduce((n, r) => n + r.total, 0), sources };
 }

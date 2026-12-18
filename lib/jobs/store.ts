@@ -55,7 +55,7 @@ export async function storeJob(coacheeId: string, user: User, job: Job, reason =
 }
 
 export const listSearches = (coacheeId: string) =>
-  query<SavedSearch>("SELECT id, was, wo, umkreis, arbeitszeit, angebotsart, ohne_zeitarbeit, land FROM job_searches WHERE coachee_id = $1 ORDER BY created_at", [coacheeId]);
+  query<SavedSearch>("SELECT id, was, firma, wo, umkreis, arbeitszeit, angebotsart, ohne_zeitarbeit, land FROM job_searches WHERE coachee_id = $1 ORDER BY created_at", [coacheeId]);
 
 export const hiddenRefs = async (coacheeId: string) => (await query<{ refnr: string }>("SELECT refnr FROM job_hidden WHERE coachee_id = $1", [coacheeId])).map((r) => r.refnr);
 
@@ -67,6 +67,7 @@ export function normalizeQuery(raw: Partial<JobQuery> | null | undefined): JobQu
   const zeiten = String(q.arbeitszeit ?? "").split(";").filter((k) => ARBEITSZEIT.some((a) => a.key === k));
   return {
     was: String(q.was ?? "").replace(/\s+/g, " ").trim().slice(0, 100),
+    firma: String(q.firma ?? "").replace(/\s+/g, " ").trim().slice(0, 80),
     wo: String(q.wo ?? "").replace(/\s+/g, " ").trim().slice(0, 80),
     umkreis: (UMKREIS as readonly number[]).includes(umkreis) ? umkreis : 25,
     arbeitszeit: [...new Set(zeiten)].join(";"),

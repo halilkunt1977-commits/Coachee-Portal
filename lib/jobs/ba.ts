@@ -30,6 +30,8 @@ export async function searchJobs(q: JobQuery, page = 1): Promise<{ jobs: Job[]; 
   const params = new URLSearchParams({ angebotsart: String(q.angebotsart || 1), page: String(page), size: String(PAGE_SIZE) });
   const was = cleanWas(q.was);
   if (was) params.set("was", was);
+  const firma = q.firma?.trim();
+  if (firma) params.set("arbeitgeber", firma.slice(0, 80));
   if (q.wo.trim()) {
     params.set("wo", q.wo.trim());
     if (q.umkreis) params.set("umkreis", String(q.umkreis));

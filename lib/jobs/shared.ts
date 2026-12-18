@@ -6,7 +6,7 @@ export const LAENDER: { key: Land; label: string }[] = [
   { key: "de", label: "Deutschland" },
   { key: "tr", label: "Türkei" },
 ];
-export type JobQuery = { was: string; wo: string; umkreis: number; arbeitszeit: string; angebotsart: number; ohne_zeitarbeit: boolean; land: Land };
+export type JobQuery = { was: string; /** Firma (Arbeitgeber), optional */ firma?: string; wo: string; umkreis: number; arbeitszeit: string; angebotsart: number; ohne_zeitarbeit: boolean; land: Land };
 export type SavedSearch = JobQuery & { id: string };
 
 /** Woher ein Treffer stammt: Bundesagentur oder eine der weiteren Jobbörsen (lib/jobs/sources.ts) */
@@ -59,8 +59,8 @@ export function jobUrl<T extends string | null | undefined>(url: T): T {
 export const publicRefnr = (refnr: string | null) => (refnr && !/^(adzuna|jooble|careerjet):/.test(refnr) ? refnr : null);
 
 /** Dieselbe Suche bei Börsen ohne offene Schnittstelle öffnen (Link, es wird nichts automatisch abgerufen) */
-export function boardLinks(q: Pick<JobQuery, "was" | "wo" | "umkreis"> & { land?: Land }) {
-  const was = q.was.trim();
+export function boardLinks(q: Pick<JobQuery, "was" | "wo" | "umkreis" | "firma"> & { land?: Land }) {
+  const was = [q.was.trim(), q.firma?.trim()].filter(Boolean).join(" ");
   const wo = q.wo.trim();
   const e = encodeURIComponent;
   if (q.land === "tr")
@@ -185,6 +185,13 @@ export type Salutation = (typeof SALUTATIONS)[number]["key"];
 
 /** Suche in Worten; t übersetzt für Coachees mit türkischer Oberfläche (lib/i18n.ts) */
 export const describeQuery = (q: JobQuery, t: (de: string, vars?: Record<string, string | number>) => string = (s) => s) =>
-  [q.was, q.land === "tr" && !q.wo && t("in der Türkei"), q.wo && `${t("in {ort}", { ort: q.wo })}${q.land === "tr" ? ` (${t("Türkei")})` : ""}${q.umkreis ? ` +${q.umkreis} km` : ""}`, q.arbeitszeit && q.arbeitszeit.split(";").map((k) => t(ARBEITSZEIT.find((a) => a.key === k)?.label ?? k)).join(", ")].filter(Boolean).join(" · ");
+  [q.was, q.firma && `${t("Firma")}: ${q.firma}`, q.land === "tr" && !q.wo && t("in der Türkei"), q.wo && `${t("in {ort}", { ort: q.wo })}${q.land === "tr" ? ` (${t("Türkei")})` : ""}${q.umkreis ? ` +${q.umkreis} km` : ""}`, q.arbeitszeit && q.arbeitszeit.split(";").map((k) => t(ARBEITSZEIT.find((a) => a.key === k)?.label ?? k)).join(", ")].filter(Boolean).join(" · ");
 
 export const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
+
+/** Passt der Arbeitgeber zur gesuchten Firma? Groß/klein und Rechtsform egal („obi“ findet „OBI Baumarkt Franken GmbH & Co. KG“, aber nicht „Obinger“) */
+export function employerMatches(employer: string, firma: string | undefined) {
+  const norm = (v: string) => v.toLocaleLowerCase("de").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const f = norm(firma ?? "");
+  return !f || ` ${norm(employer)} `.includes(` ${f} `);
+}

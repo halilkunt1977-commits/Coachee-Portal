@@ -34,6 +34,12 @@ const inFilter = (a: Application, f: Filter) => (f === "alle" ? true : f === "ak
 /** Reihenfolge der angezeigten Stellen (Ids) für Auswahl und Sortierung */
 const arrange = (apps: Application[], f: Filter, s: SortKey) => apps.filter((a) => inFilter(a, f)).sort(COMPARE[s]).map((a) => a.id);
 
+/** Suche über Stelle, Firma, Ort, Ansprechperson und Notizen; jedes Wort muss vorkommen */
+const matches = (a: Application, words: string[]) => {
+  const hay = [a.title, a.employer, a.location, a.contact, a.zip, a.note, a.next_note, publicRefnr(a.refnr) ?? ""].join(" ").toLocaleLowerCase("de");
+  return words.every((w) => hay.includes(w));
+};
+
 const fmt = (d: string | null) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }) : "");
 
 export function Tracker(p: Props) {
@@ -77,6 +83,8 @@ export function Tracker(p: Props) {
     if (p.focus) document.getElementById(`stelle-${p.focus}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [p.focus]);
   const [adding, setAdding] = useState(false);
+  const [q, setQ] = useState("");
+  const words = q.toLocaleLowerCase("de").split(/\s+/).filter(Boolean);
   const [error, setError] = useState<string | null>(null);
   const now = today();
 
@@ -84,7 +92,8 @@ export function Tracker(p: Props) {
   const applied = apps.filter((a) => APPLIED.includes(a.status)).length;
   const due = apps.filter((a) => a.next_on && a.next_on <= now && ACTIVE.includes(a.status));
   const byId = new Map(apps.map((a) => [a.id, a]));
-  const list = order.flatMap((id) => byId.get(id) ?? []);
+  // Mit Suchwort: alle Stellen durchsuchen, egal welcher Stand gewählt ist
+  const list = words.length ? apps.filter((a) => matches(a, words)).sort(COMPARE[sort]) : order.flatMap((id) => byId.get(id) ?? []);
   const fresh = arrange(apps, filter, sort);
   const outdated = fresh.length !== order.length || fresh.some((id, i) => id !== order[i]);
 
@@ -143,13 +152,17 @@ export function Tracker(p: Props) {
       </div>
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+        <label className="min-w-0 flex-1 basis-60 sm:max-w-sm">
+          <span className="sr-only">{t("Bewerbungen durchsuchen")}</span>
+          <input type="search" className="input !py-1.5 text-sm" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Suchen: Firma, Stelle, Ort …")} />
+        </label>
         <label className="flex items-center gap-2 text-muted">
           {t("Sortieren:")}
           <select className="input !w-auto !py-1.5 text-sm" value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
             {SORTS.map((s) => <option key={s.key} value={s.key}>{t(s.label)}</option>)}
           </select>
         </label>
-        {outdated && (
+        {outdated && !words.length && (
           <button type="button" className="link text-sm" onClick={() => setOrder(fresh)}>
             {t("Geänderte Stellen neu einsortieren")}
           </button>
@@ -183,7 +196,9 @@ export function Tracker(p: Props) {
 
       {list.length === 0 && (
         <div className="rounded-xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
-          {apps.length === 0 ? (
+          {words.length ? (
+            t("Keine Stelle passt zu „{text}“.", { text: q.trim() })
+          ) : apps.length === 0 ? (
             <>{t("Noch keine Stellen.")} <a href={p.searchHref} className="link">{t("Passende Stellen suchen")}</a></>
           ) : (
             t("In dieser Auswahl ist nichts.")

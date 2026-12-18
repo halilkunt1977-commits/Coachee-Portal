@@ -2456,4 +2456,12 @@ export const TR: Record<string, string> = {
   "{n} Fragen": "{n} soru",
   "{n} beantwortet": "{n} cevaplandı",
   "Jetzt üben": "Şimdi başla",
+  "Firma (freiwillig)": "Firma (isteğe bağlı)",
+  "z. B. OBI, Lidl": "ör. OBI, Lidl",
+  "In den Treffern suchen": "Sonuçlarda ara",
+  "In den Treffern suchen: Firma, Ort, Titel …": "Sonuçlarda ara: firma, yer, pozisyon …",
+  "Keiner der geladenen Treffer passt zu „{text}“.": "Yüklenen sonuçlardan hiçbiri „{text}“ ile eşleşmiyor.",
+  "Bewerbungen durchsuchen": "Başvurularda ara",
+  "Suchen: Firma, Stelle, Ort …": "Ara: firma, pozisyon, yer …",
+  "Keine Stelle passt zu „{text}“.": "„{text}“ ile eşleşen ilan yok.",
 };
