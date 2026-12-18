@@ -72,6 +72,7 @@ export function JobSearch(p: Props) {
   const [ideas, setIdeas] = useState<SearchIdea[] | null>(null);
   const [ideasBusy, setIdeasBusy] = useState(false);
   const [hidden, setHidden] = useState<Job | null>(null);
+  const [filter, setFilter] = useState("");
   const [, start] = useTransition();
   const req = useRef(0);
 
@@ -84,7 +85,7 @@ export function JobSearch(p: Props) {
     if (id !== req.current) return;
     setLoading(false);
     if (res.error) {
-      if (!q.was && !q.wo) return setError(t(res.error));
+      if (!q.was && !q.wo && !q.firma) return setError(t(res.error));
       setRan(q);
       setPage(nextPage);
       setFailed(res.error);
@@ -100,12 +101,15 @@ export function JobSearch(p: Props) {
       const seen = new Set(prev.map((j) => j.refnr));
       return [...prev, ...res.jobs.filter((j) => !seen.has(j.refnr))];
     });
-    if (nextPage === 1) setFits({});
+    if (nextPage === 1) {
+      setFits({});
+      setFilter("");
+    }
   }
 
   // Beim ersten Öffnen gleich suchen: mit der ersten gespeicherten Suche oder dem Wunschberuf aus dem Profil
   useEffect(() => {
-    if (!form.was && !form.wo) return;
+    if (!form.was && !form.wo && !form.firma) return;
     const timer = window.setTimeout(() => void search(form), 0);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -206,6 +210,8 @@ export function JobSearch(p: Props) {
     const rank = (j: Job) => (fits[j.refnr]?.score != null ? 100 - fits[j.refnr]!.score! : ({ hoch: 15, mittel: 40, gering: 75 })[fits[j.refnr]?.level ?? "mittel"]);
     return Object.keys(fits).length ? rank(a) - rank(b) : 0;
   });
+  const words = filter.toLocaleLowerCase("de").split(/\s+/).filter(Boolean);
+  const shown = words.length ? sorted.filter((j) => { const hay = [j.title, j.employer, j.location, j.beruf].join(" ").toLocaleLowerCase("de"); return words.every((w) => hay.includes(w)); }) : sorted;
   const unrated = jobs.some((j) => !fits[j.refnr]);
 
   return (
@@ -260,7 +266,7 @@ export function JobSearch(p: Props) {
 
         {showForm && (
           <form
-            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1.4fr_1fr_1.3fr]"
+            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.7fr_1.3fr_1.3fr_1fr_1.2fr]"
             onSubmit={(e) => {
               e.preventDefault();
               setActive(null);
@@ -270,6 +276,10 @@ export function JobSearch(p: Props) {
             <label className="block min-w-0">
               <span className="mb-1 block text-xs font-medium text-muted">{t("Beruf oder Stichwort")}</span>
               <input className="input !py-2" value={form.was} maxLength={100} placeholder={form.land === "tr" ? t("auf Türkisch, z. B. muhasebe, depo") : t("z. B. Lagerist, Disponent")} onChange={(e) => setForm({ ...form, was: e.target.value })} />
+            </label>
+            <label className="block min-w-0">
+              <span className="mb-1 block text-xs font-medium text-muted">{t("Firma (freiwillig)")}</span>
+              <input className="input !py-2" value={form.firma ?? ""} maxLength={80} placeholder={t("z. B. OBI, Lidl")} onChange={(e) => setForm({ ...form, firma: e.target.value })} />
             </label>
             <label className="block min-w-0">
               <span className="mb-1 block text-xs font-medium text-muted">{form.land === "tr" ? t("Stadt") : t("Ort oder PLZ")}</span>
@@ -287,7 +297,7 @@ export function JobSearch(p: Props) {
                 {ANGEBOTSART.map((a) => <option key={a.key} value={a.key}>{t(a.label)}</option>)}
               </select>
             </label>
-            <div className="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-4">
+            <div className="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-5">
               <span className="text-sm text-muted">{t("Land")}:</span>
               {LAENDER.map((l) => (
                 <button key={l.key} type="button" aria-pressed={form.land === l.key} onClick={() => setForm({ ...form, land: l.key, wo: form.land === l.key ? form.wo : "" })} className={`rounded-full border px-3 py-1 text-sm ${form.land === l.key ? "border-accent bg-tint text-accent" : "border-line-soft text-muted hover:border-accent"}`}>
@@ -295,7 +305,7 @@ export function JobSearch(p: Props) {
                 </button>
               ))}
             </div>
-            <div className="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-4">
+            <div className="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-5">
               {ARBEITSZEIT.map((a) => {
                 const on = form.arbeitszeit.split(";").includes(a.key);
                 return (
@@ -366,8 +376,15 @@ export function JobSearch(p: Props) {
           {!loading && !error && !failed && jobs.length === 0 && (
             <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-muted">{t("Keine Stellen gefunden. Versuch einen allgemeineren Begriff oder einen größeren Umkreis.")}</p>
           )}
+          {jobs.length > 3 && (
+            <label className="block sm:max-w-sm">
+              <span className="sr-only">{t("In den Treffern suchen")}</span>
+              <input type="search" className="input !py-2" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t("In den Treffern suchen: Firma, Ort, Titel …")} />
+            </label>
+          )}
+          {filter.trim() && shown.length === 0 && <p className="text-sm text-muted">{t("Keiner der geladenen Treffer passt zu „{text}“.", { text: filter.trim() })}</p>}
           <ul className="space-y-2">
-            {sorted.map((j) => {
+            {shown.map((j) => {
               const status = known[j.refnr] ?? p.knownKeys[jobKey(j)];
               const fit = fits[j.refnr];
               return (
